@@ -263,7 +263,7 @@ h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent2),var(--a
 (function () {
   'use strict';
 
-  var BUILD = 'single-file v1.4.0';
+  var BUILD = 'single-file v1.5.0';
   var MAX_CLIPS = 200;
   var CORE_VERSION = '0.12.10';
   var CDNS = [
@@ -429,7 +429,8 @@ h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent2),var(--a
         var b = await idbGet(c.name);
         if (!b) continue;
         out.push({ name: c.name, key: c.name, size: c.size, start: c.start, end: c.end,
-          url: URL.createObjectURL(b) });
+          url: URL.createObjectURL(b),
+          file: new File([b], c.name, { type: b.type || 'video/mp4' }) });
       }
       if (!out.length) return 0;
       state.clips = out;
@@ -504,7 +505,9 @@ h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent2),var(--a
   function estimate(segs) {
     var total = 0;
     for (var i = 0; i < segs.length; i++) total += segs[i].end - segs[i].start;
-    return Math.max(3, total * (state.quality === 'original' ? 0.10 : 0.55));
+    // Rough only. Phones can be 10x slower than a desktop, so the real number
+    // is measured after the first clip and shown as "~X left".
+    return Math.max(3, total * (state.quality === 'original' ? 0.35 : 0.9));
   }
   function updatePlan() {
     if (!state.file) return;
@@ -791,14 +794,15 @@ h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent2),var(--a
         blob = null;
         state.clips.push({
           name: built.out, blob: stored.blob, key: stored.key, url: stored.url,
-          size: stored.size, start: seg.start, end: seg.end
+          file: stored.file, size: stored.size, start: seg.start, end: seg.end
         });
         state.clipsDone = i + 1;
         renderClips();
         saveSession();
         el.rc.hidden = false;
         var elapsed = Math.round((Date.now() - state.startedAt) / 1000);
-        progress((i + 1) / segs.length, 'Clip ' + (i + 1) + ' of ' + segs.length + ' ready · ' + clock(elapsed) + ' elapsed');
+        var left = state.clipsDone > 0 ? Math.round(elapsed / state.clipsDone * (segs.length - state.clipsDone)) : 0;
+        progress((i + 1) / segs.length, 'Clip ' + (i + 1) + ' of ' + segs.length + ' ready · ' + clock(elapsed) + ' elapsed · ~' + clock(left) + ' left');
       }
 
       if (state.cancelled) {
@@ -883,12 +887,14 @@ h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent2),var(--a
       await idbPut(name, blob);
       var file = await idbGet(name);
       if (file && file.size === blob.size) {
-        return { key: name, size: file.size, url: URL.createObjectURL(file) };
+        return { key: name, size: file.size, url: URL.createObjectURL(file),
+          file: new File([file], name, { type: blob.type || 'video/mp4' }) };
       }
     } catch (e) {
       log('Disk store unavailable (' + (e && e.name ? e.name : 'error') + ') — keeping this clip in memory.');
     }
-    return { blob: blob, size: blob.size, url: URL.createObjectURL(blob) };
+    return { blob: blob, size: blob.size, url: URL.createObjectURL(blob),
+      file: new File([blob], name, { type: blob.type || 'video/mp4' }) };
   }
   async function clipBlob(clip) {
     if (clip.blob) return clip.blob;
@@ -941,39 +947,54 @@ h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent2),var(--a
   }
   /* Share: hand the clip file to the phone's share sheet so it can go straight
      to WhatsApp, Telegram, Drive and so on — no download in between. */
-  async function shareClip(clip) {
+  function shareFileOf(clip) {
+    if (clip.file) return clip.file;
+    if (clip.blob) return new File([clip.blob], clip.name, { type: clip.blob.type || 'video/mp4' });
+    return null;
+  }
+
+  /* Share: hand the clip file to the phone's share sheet so it can go straight
+     to WhatsApp, Telegram, Drive and so on — no download in between.
+     The share call is made synchronously inside the tap: browsers only allow
+     navigator.share while the tap still counts as a user gesture, and every
+     await before it burns that permission away. */
+  function shareClip(clip) {
     try {
-      var blob = await clipBlob(clip);
-      var file = new File([blob], clip.name, { type: blob.type || 'video/mp4' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: clip.name });
+      var file = shareFileOf(clip);
+      if (!file) { notice('warn', 'This clip is no longer available. Re-run the split.'); return; }
+      if (!(navigator.canShare && navigator.canShare({ files: [file] }))) {
+        notice('warn', 'This browser cannot share a file directly. Use Download instead.');
         return;
       }
-      notice('warn', 'This browser cannot share a file directly. Use Download instead.');
+      navigator.share({ files: [file], title: clip.name }).catch(function (e) {
+        if (e && e.name === 'AbortError') return;
+        notice('err', 'Share failed: ' + (e.message || e));
+      });
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       notice('err', 'Share failed: ' + (e.message || e));
     }
   }
 
-  /* Share every clip at once through the same share sheet. */
-  async function shareAll() {
+  /* Share every clip at once through the same share sheet. Same rule: no
+     awaits before navigator.share, or the browser refuses it. */
+  function shareAll() {
     if (!state.clips.length) return;
     try {
       var files = [];
       for (var i = 0; i < state.clips.length; i++) {
-        var b = await clipBlob(state.clips[i]);
-        files.push(new File([b], state.clips[i].name, { type: b.type || 'video/mp4' }));
+        var f = shareFileOf(state.clips[i]);
+        if (f) files.push(f);
       }
-      if (navigator.canShare && navigator.canShare({ files: files })) {
-        await navigator.share({ files: files, title: 'Clips' });
-        return;
-      }
-      if (navigator.canShare && files.length > 1) {
+      if (!files.length) { notice('warn', 'No clips to share.'); return; }
+      if (!(navigator.canShare && navigator.canShare({ files: files }))) {
         notice('warn', 'This browser will not share ' + files.length + ' files at once. Share them one by one, or use the ZIP.');
         return;
       }
-      notice('warn', 'This browser cannot share files directly. Use Download instead.');
+      navigator.share({ files: files, title: 'Clips' }).catch(function (e) {
+        if (e && e.name === 'AbortError') return;
+        notice('err', 'Share all failed: ' + (e.message || e));
+      });
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       notice('err', 'Share all failed: ' + (e.message || e));
@@ -1056,7 +1077,7 @@ h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent2),var(--a
         if (c.off >= UMAX) vals = vals.concat(u64(c.off));
         ce = u16(1).concat(u16(vals.length)).concat(vals);
       }
-      var cd = [].concat(u32(0x02014b50), u16(45), u16(cbig ? 45 : 20), u16(0x0800), u16(0),
+      var cd = [].concat(u32(0x02014b50), u16(cbig ? 45 : 20), u16(cbig ? 45 : 20), u16(0x0800), u16(0),
         u16(stamp.time), u16(stamp.date), u32(c.crc), u32(cbig ? UMAX : c.size), u32(cbig ? UMAX : c.size),
         u16(c.nb.length), u16(ce.length), u16(0), u16(0), u16(0), u32(0), u32(cbig ? UMAX : c.off));
       var cb = new Uint8Array(cd.length + c.nb.length + ce.length);
