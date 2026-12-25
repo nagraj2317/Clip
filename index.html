@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#08090f" />
+<title>Clip Splitter — one file, splits your video on your device</title>
+<style>
+:root{
+  --bg:#08090f;--surface:rgba(255,255,255,.035);--surface2:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --text:#f2f3f8;--dim:#9aa0b4;--faint:#6b7288;
+  --accent:#7c5cff;--accent2:#21d4fd;--ok:#2fd07a;--warn:#ffb020;--err:#ff5d5d;
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;font-family:var(--font);background:var(--bg);color:var(--text);
+  line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(46vw 46vw at -6% -14%, rgba(108,76,255,.5), transparent 70%),
+    radial-gradient(40vw 40vw at 106% 22%, rgba(15,140,255,.32), transparent 70%),
+    radial-gradient(34vw 34vw at 34% 108%, rgba(255,77,141,.2), transparent 70%);
+  filter:blur(20px);
+}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:26px 18px 60px}
+header.top{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 10px 24px -10px rgba(124,92,255,.95);flex:0 0 auto}
+.mark svg{width:19px;height:19px}
+.brand{font-weight:700;letter-spacing:-.02em;font-size:17px}
+.brand span{color:var(--dim);font-weight:500}
+.tag{margin-left:auto;font-size:12px;color:var(--dim);border:1px solid var(--line);
+  background:var(--surface);padding:6px 11px;border-radius:999px;white-space:nowrap}
+h1{font-size:clamp(25px,5.6vw,36px);line-height:1.12;letter-spacing:-.035em;margin:0 0 10px;font-weight:700}
+h1 em{font-style:normal;background:linear-gradient(100deg,var(--accent2),var(--accent) 50%,#ff5c8a);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--dim);font-size:14.5px;margin:0 0 22px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+  border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;
+  box-shadow:0 24px 60px -24px rgba(0,0,0,.85);backdrop-filter:blur(12px)}
+.card-head{display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}
+.card-head h2{font-size:15px;margin:0;font-weight:650;letter-spacing:-.01em}
+.step{width:21px;height:21px;border-radius:7px;display:grid;place-items:center;font-size:11px;
+  font-weight:700;color:#d9d3ff;background:rgba(124,92,255,.18);border:1px solid rgba(124,92,255,.35)}
+.hint{margin-left:auto;font-size:12px;color:var(--faint)}
+.dropzone{border:1.5px dashed var(--line2);border-radius:14px;padding:34px 16px;text-align:center;
+  cursor:pointer;transition:.18s;outline:none;
+  background:radial-gradient(120% 100% at 50% 0%,rgba(124,92,255,.08),transparent 70%)}
+.dropzone:hover,.dropzone:focus-visible{border-color:rgba(124,92,255,.65);
+  background:radial-gradient(120% 100% at 50% 0%,rgba(124,92,255,.16),transparent 70%)}
+.dropzone.drag{border-style:solid;border-color:var(--accent2);
+  background:radial-gradient(120% 100% at 50% 0%,rgba(33,212,253,.18),transparent 72%)}
+.dropzone.busy{opacity:.6;pointer-events:none}
+.dzi{width:50px;height:50px;margin:0 auto 12px;display:grid;place-items:center;border-radius:15px;
+  color:#cfd4ff;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));
+  border:1px solid var(--line)}
+.dzi svg{width:24px;height:24px}
+.dzt{margin:0;font-weight:600;font-size:15px}
+.dzs{margin:6px 0 0;color:var(--dim);font-size:13px}
+.link{color:#b6a8ff;text-decoration:underline;text-underline-offset:3px}
+.filecard{display:flex;align-items:center;gap:13px;margin-top:12px;padding:11px;
+  border-radius:13px;border:1px solid var(--line);background:var(--surface)}
+.thumb{width:80px;height:50px;flex:0 0 auto;border-radius:9px;overflow:hidden;display:grid;
+  place-items:center;background:linear-gradient(135deg,#23263a,#14161f)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb span{font-size:9px;letter-spacing:.12em;color:var(--faint);font-weight:700}
+.fmeta{min-width:0;flex:1}
+.fname{margin:0;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsub{margin:3px 0 0;font-size:12px;color:var(--dim)}
+.xbtn{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;
+  border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}
+.xbtn:hover{color:var(--err);border-color:rgba(255,93,93,.4);background:rgba(255,93,93,.08)}
+.xbtn svg{width:14px;height:14px}
+.setting{padding:14px 0;border-top:1px solid var(--line)}
+.setting:first-of-type{border-top:0;padding-top:0}
+.setting h3{margin:0 0 3px;font-size:13.5px;font-weight:600}
+.setting p{margin:0 0 10px;font-size:12.5px;color:var(--faint)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:13px;font-weight:500;padding:9px 14px;border-radius:11px;
+  border:1px solid var(--line);background:var(--surface);color:var(--dim);cursor:pointer;
+  transition:.15s;min-height:40px}
+.chip:hover{color:var(--text);border-color:var(--line2);background:var(--surface2)}
+.chip.on{color:#fff;border-color:transparent;
+  background:linear-gradient(135deg,rgba(124,92,255,.95),rgba(33,212,253,.75));
+  box-shadow:0 10px 24px -12px rgba(124,92,255,.95)}
+.plan{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding:12px;
+  border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.plan div{text-align:center}
+.plan b{display:block;font-size:18px;font-weight:650;letter-spacing:-.02em}
+.plan small{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.07em}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;font-weight:600;display:inline-flex;align-items:center;
+  justify-content:center;gap:8px;padding:12px 20px;border-radius:11px;border:1px solid transparent;
+  cursor:pointer;transition:.15s;min-height:46px}
+.btn svg{width:16px;height:16px}
+.btn:active{transform:translateY(1px)}
+.btn-p{color:#fff;background:linear-gradient(135deg,#7c5cff,#4f7dff 60%,#21d4fd);
+  box-shadow:0 14px 34px -14px rgba(124,92,255,1)}
+.btn-p:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.btn-g{color:var(--dim);background:var(--surface);border-color:var(--line)}
+.btn-g:hover{color:var(--text);background:var(--surface2)}
+.btn.busy{opacity:.65;pointer-events:none}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.barfill{height:100%;width:0;border-radius:999px;transition:width .28s ease;
+  background:linear-gradient(90deg,#7c5cff,#21d4fd);box-shadow:0 0 18px rgba(33,212,253,.55)}
+.barrow{display:flex;justify-content:space-between;gap:12px;margin-top:9px;font-size:12.5px;color:var(--dim)}
+#pct{font-variant-numeric:tabular-nums;color:var(--text);font-weight:600}
+.console{font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--faint);
+  background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:11px;padding:10px 12px;
+  max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;margin-top:12px}
+.console:empty{display:none}
+.notice{margin-top:12px;padding:11px 13px;border-radius:11px;font-size:13px;border:1px solid;line-height:1.5}
+.notice.err{color:#ffc9c9;background:rgba(255,93,93,.09);border-color:rgba(255,93,93,.35)}
+.notice.ok{color:#c3f5da;background:rgba(47,208,122,.09);border-color:rgba(47,208,122,.32)}
+.notice.warn{color:#ffe3ae;background:rgba(255,176,32,.09);border-color:rgba(255,176,32,.32)}
+.clips{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.clip{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;
+  border:1px solid var(--line);background:var(--surface)}
+.cidx{flex:0 0 auto;width:29px;height:29px;display:grid;place-items:center;border-radius:8px;
+  font-size:11.5px;font-weight:650;color:#cfd4ff;background:rgba(124,92,255,.16);
+  border:1px solid rgba(124,92,255,.3);font-variant-numeric:tabular-nums}
+.cmeta{min-width:0;flex:1}
+.cname{margin:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csub{margin:2px 0 0;font-size:11.5px;color:var(--faint)}
+.cdl{flex:0 0 auto;font:inherit;font-size:12.5px;font-weight:600;color:#cfd4ff;text-decoration:none;
+  padding:8px 13px;border-radius:9px;border:1px solid rgba(124,92,255,.35);
+  background:rgba(124,92,255,.12);white-space:nowrap;min-height:37px;display:inline-flex;
+  align-items:center;cursor:pointer}
+.cdl:hover{background:rgba(124,92,255,.22);color:#fff}
+.cbtns{display:flex;gap:6px;flex:0 0 auto}
+.cdl.share{color:#bff0ff;border-color:rgba(33,212,253,.4);background:rgba(33,212,253,.12)}
+.cdl.share:hover{background:rgba(33,212,253,.24);color:#fff}
+.foot{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);text-align:center;
+  font-size:11.5px;color:var(--faint)}
+.foot .stamp{font-family:var(--mono);font-size:10.5px;color:#4b5163;margin-top:8px}
+.envwarn{margin:0 0 16px;padding:13px 15px;border-radius:13px;border:1px solid rgba(255,176,32,.4);
+  background:rgba(255,176,32,.1);color:#ffe3ae;font-size:13px;line-height:1.55}
+.envwarn b{display:block;margin-bottom:4px;font-size:13.5px;color:#ffd98a}
+.envwarn button{margin-top:10px;font:inherit;font-size:12.5px;font-weight:600;color:#fff;
+  background:rgba(255,176,32,.25);border:1px solid rgba(255,176,32,.5);padding:8px 14px;
+  border-radius:9px;cursor:pointer;min-height:38px}
+@media(max-width:640px){
+  .wrap{padding:18px 14px 48px}
+  .card{padding:15px;border-radius:16px}
+  .chip{padding:10px 13px;font-size:13px;flex:1 1 auto;text-align:center}
+  .actions .btn{flex:1 1 100%}
+  .tag{display:none}
+  .hint{margin-left:0;flex-basis:100%}
+  .thumb{width:62px;height:42px}
+  .plan b{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M9 5v14M15 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+    <span class="brand">Clip<span>Splitter</span></span>
+    <span class="tag">1 file · nothing uploaded</span>
+  </header>
+
+  <h1>Split your video into <em>ready-to-post clips</em></h1>
+  <div class="envwarn" id="envwarn" hidden></div>
+  <p class="lede">Pick a clip length, press split, and every clip comes back separately — plus one ZIP. Your video is cut on this device; nothing is uploaded anywhere.</p>
+
+  <section class="card">
+    <div class="card-head"><span class="step">1</span><h2>Add your video</h2><span class="hint" id="uhint">MP4, MOV or WebM</span></div>
+    <div class="dropzone" id="dz" tabindex="0" role="button" aria-label="Drop a video here or click to browse">
+      <div class="dzi"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v2.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+      <p class="dzt">Drag &amp; drop your video here</p>
+      <p class="dzs">or <span class="link">browse files</span></p>
+    </div>
+    <input type="file" id="fi" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden />
+    <div class="filecard" id="fc" hidden>
+      <div class="thumb" id="th"><span>VIDEO</span></div>
+      <div class="fmeta"><p class="fname" id="fn">—</p><p class="fsub" id="fs">—</p></div>
+      <button class="xbtn" id="rm" type="button" title="Remove" aria-label="Remove video"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><span class="step">2</span><h2>Choose how to split</h2><span class="hint" id="phint">Add a video to see the plan</span></div>
+
+    <div class="setting">
+      <h3>Clip length</h3>
+      <p>Each clip is cut to this length; the last one takes the remainder.</p>
+      <div class="chips" id="cl">
+        <button class="chip on" type="button" data-m="auto">Auto</button>
+        <button class="chip" type="button" data-m="1">1 min</button>
+        <button class="chip" type="button" data-m="2">2 min</button>
+        <button class="chip" type="button" data-m="3">3 min</button>
+        <button class="chip" type="button" data-m="5">5 min</button>
+        <button class="chip" type="button" data-m="10">10 min</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <h3>Export quality</h3>
+      <p id="qnote">Original keeps the exact source stream — fastest, no quality loss.</p>
+      <div class="chips" id="cq">
+        <button class="chip on" type="button" data-q="original">Original</button>
+        <button class="chip" type="button" data-q="1080">1080p</button>
+        <button class="chip" type="button" data-q="720">720p</button>
+      </div>
+    </div>
+
+    <div class="plan" id="plan" hidden>
+      <div><b id="pc">—</b><small>clips</small></div>
+      <div><b id="pl">—</b><small>per clip</small></div>
+      <div><b id="pt">—</b><small>est. time</small></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-p" id="split" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none"><path d="M9 5v14M15 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        Split video
+      </button>
+      <button class="btn btn-g" id="cancel" type="button" hidden>Cancel</button>
+    </div>
+  </section>
+
+  <section class="card" id="pc2" hidden>
+    <div class="card-head"><span class="step">3</span><h2 id="ptitle">Splitting</h2><span class="hint" id="phint2">Keep this tab open</span></div>
+    <div class="bar"><div class="barfill" id="bf"></div></div>
+    <div class="barrow"><span id="plabel">Preparing…</span><span id="pct">0%</span></div>
+    <div class="console" id="log"></div>
+    <div class="notice" id="notice" hidden></div>
+  </section>
+
+  <section class="card" id="rc" hidden>
+    <div class="card-head"><span class="step">4</span><h2>Your clips</h2><span class="hint" id="rhint"></span></div>
+    <div class="actions" style="margin-top:0;margin-bottom:14px">
+      <button class="btn btn-p" id="zip" type="button">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download all as ZIP
+      </button>
+      <button class="btn btn-g" id="shareall" type="button" hidden>Share all</button>
+      <button class="btn btn-g" id="again" type="button">Split another video</button>
+    </div>
+    <ul class="clips" id="clips"></ul>
+  </section>
+
+  <p class="foot">
+    Runs entirely on your device with FFmpeg (WebAssembly). No login, no watermark, no upload.<br>
+    The engine (~31 MB) downloads once from a CDN on first use, so keep an internet connection.
+    <span class="stamp" id="stamp"></span>
+  </p>
+</div>
+
+<script type="text/plain" id="cs-worker">!function(e,t){"object"==typeof exports&&"object"==typeof module?module.exports=t():"function"==typeof define&&define.amd?define([],t):"object"==typeof exports?exports.FFmpegWASM=t():e.FFmpegWASM=t()}(self,(()=>(()=>{var e={454:e=>{function t(e){return Promise.resolve().then((()=>{var t=new Error("Cannot find module '"+e+"'");throw t.code="MODULE_NOT_FOUND",t}))}t.keys=()=>[],t.resolve=t,t.id=454,e.exports=t}},t={};function r(o){var s=t[o];if(void 0!==s)return s.exports;var a=t[o]={exports:{}};return e[o](a,a.exports,r),a.exports}return r.o=(e,t)=>Object.prototype.hasOwnProperty.call(e,t),(()=>{"use strict";const e="https://unpkg.com/@ffmpeg/core@0.12.9/dist/umd/ffmpeg-core.js";var t;!function(e){e.LOAD="LOAD",e.EXEC="EXEC",e.FFPROBE="FFPROBE",e.WRITE_FILE="WRITE_FILE",e.READ_FILE="READ_FILE",e.DELETE_FILE="DELETE_FILE",e.RENAME="RENAME",e.CREATE_DIR="CREATE_DIR",e.LIST_DIR="LIST_DIR",e.DELETE_DIR="DELETE_DIR",e.ERROR="ERROR",e.DOWNLOAD="DOWNLOAD",e.PROGRESS="PROGRESS",e.LOG="LOG",e.MOUNT="MOUNT",e.UNMOUNT="UNMOUNT"}(t||(t={}));const o=new Error("unknown message type"),s=new Error("ffmpeg is not loaded, call `await ffmpeg.load()` first"),a=(new Error("called FFmpeg.terminate()"),new Error("failed to import ffmpeg-core.js"));let n;self.onmessage=async({data:{id:E,type:c,data:i}})=>{const p=[];let f;try{if(c!==t.LOAD&&!n)throw s;switch(c){case t.LOAD:f=await(async({coreURL:o,wasmURL:s,workerURL:E})=>{const c=!n;try{o||(o=e),importScripts(o)}catch{if(o&&o!==e||(o=e.replace("/umd/","/esm/")),self.createFFmpegCore=(await r(454)(o)).default,!self.createFFmpegCore)throw a}const i=o,p=s||o.replace(/.js$/g,".wasm"),f=E||o.replace(/.js$/g,".worker.js");return n=await self.createFFmpegCore({mainScriptUrlOrBlob:`${i}#${btoa(JSON.stringify({wasmURL:p,workerURL:f}))}`}),n.setLogger((e=>self.postMessage({type:t.LOG,data:e}))),n.setProgress((e=>self.postMessage({type:t.PROGRESS,data:e}))),c})(i);break;case t.EXEC:f=(({args:e,timeout:t=-1})=>{n.setTimeout(t),n.exec(...e);const r=n.ret;return n.reset(),r})(i);break;case t.FFPROBE:f=(({args:e,timeout:t=-1})=>{n.setTimeout(t),n.ffprobe(...e);const r=n.ret;return n.reset(),r})(i);break;case t.WRITE_FILE:f=(({path:e,data:t})=>(n.FS.writeFile(e,t),!0))(i);break;case t.READ_FILE:f=(({path:e,encoding:t})=>n.FS.readFile(e,{encoding:t}))(i);break;case t.DELETE_FILE:f=(({path:e})=>(n.FS.unlink(e),!0))(i);break;case t.RENAME:f=(({oldPath:e,newPath:t})=>(n.FS.rename(e,t),!0))(i);break;case t.CREATE_DIR:f=(({path:e})=>(n.FS.mkdir(e),!0))(i);break;case t.LIST_DIR:f=(({path:e})=>{const t=n.FS.readdir(e),r=[];for(const o of t){const t=n.FS.stat(`${e}/${o}`),s=n.FS.isDir(t.mode);r.push({name:o,isDir:s})}return r})(i);break;case t.DELETE_DIR:f=(({path:e})=>(n.FS.rmdir(e),!0))(i);break;case t.MOUNT:f=(({fsType:e,options:t,mountPoint:r})=>{const o=e,s=n.FS.filesystems[o];return!!s&&(n.FS.mount(s,t,r),!0)})(i);break;case t.UNMOUNT:f=(({mountPoint:e})=>(n.FS.unmount(e),!0))(i);break;default:throw o}}catch(e){return void self.postMessage({id:E,type:t.ERROR,data:e.toString()})}f instanceof Uint8Array&&p.push(f.buffer),self.postMessage({id:E,type:c,data:f},p)}})(),{}})()));</script>
+<script>window.__CS_WORKER_URL__ = URL.createObjectURL(new Blob([document.getElementById('cs-worker').textContent], { type: 'text/javascript' }));</script>
+<script>!function(e,t){"object"==typeof exports&&"object"==typeof module?module.exports=t():"function"==typeof define&&define.amd?define([],t):"object"==typeof exports?exports.FFmpegWASM=t():e.FFmpegWASM=t()}(self,(()=>(()=>{"use strict";var e={m:{},d:(t,s)=>{for(var r in s)e.o(s,r)&&!e.o(t,r)&&Object.defineProperty(t,r,{enumerable:!0,get:s[r]})},u:e=>e+".ffmpeg.js"};e.g=function(){if("object"==typeof globalThis)return globalThis;try{return this||new Function("return this")()}catch(e){if("object"==typeof window)return window}}(),e.o=(e,t)=>Object.prototype.hasOwnProperty.call(e,t),e.r=e=>{"undefined"!=typeof Symbol&&Symbol.toStringTag&&Object.defineProperty(e,Symbol.toStringTag,{value:"Module"}),Object.defineProperty(e,"__esModule",{value:!0})},(()=>{var t;e.g.importScripts&&(t=e.g.location+"");var s=e.g.document;if(!t&&s&&(s.currentScript&&(t=s.currentScript.src),!t)){var r=s.getElementsByTagName("script");if(r.length)for(var a=r.length-1;a>-1&&!t;)t=r[a--].src}if(!t)t="blob:";t=t.replace(/#.*$/,"").replace(/\?.*$/,"").replace(/\/[^\/]+$/,"/"),e.p=t})(),e.b=document.baseURI||self.location.href;var t,s={};e.r(s),e.d(s,{FFFSType:()=>n,FFmpeg:()=>i}),function(e){e.LOAD="LOAD",e.EXEC="EXEC",e.FFPROBE="FFPROBE",e.WRITE_FILE="WRITE_FILE",e.READ_FILE="READ_FILE",e.DELETE_FILE="DELETE_FILE",e.RENAME="RENAME",e.CREATE_DIR="CREATE_DIR",e.LIST_DIR="LIST_DIR",e.DELETE_DIR="DELETE_DIR",e.ERROR="ERROR",e.DOWNLOAD="DOWNLOAD",e.PROGRESS="PROGRESS",e.LOG="LOG",e.MOUNT="MOUNT",e.UNMOUNT="UNMOUNT"}(t||(t={}));const r=(()=>{let e=0;return()=>e++})(),a=(new Error("unknown message type"),new Error("ffmpeg is not loaded, call `await ffmpeg.load()` first")),o=new Error("called FFmpeg.terminate()");new Error("failed to import ffmpeg-core.js");class i{#e=null;#t={};#s={};#r=[];#a=[];loaded=!1;#o=()=>{this.#e&&(this.#e.onmessage=({data:{id:e,type:s,data:r}})=>{switch(s){case t.LOAD:this.loaded=!0,this.#t[e](r);break;case t.MOUNT:case t.UNMOUNT:case t.EXEC:case t.FFPROBE:case t.WRITE_FILE:case t.READ_FILE:case t.DELETE_FILE:case t.RENAME:case t.CREATE_DIR:case t.LIST_DIR:case t.DELETE_DIR:this.#t[e](r);break;case t.LOG:this.#r.forEach((e=>e(r)));break;case t.PROGRESS:this.#a.forEach((e=>e(r)));break;case t.ERROR:this.#s[e](r)}delete this.#t[e],delete this.#s[e]})};#i=({type:e,data:t},s=[],o)=>this.#e?new Promise(((a,i)=>{const n=r();this.#e&&this.#e.postMessage({id:n,type:e,data:t},s),this.#t[n]=a,this.#s[n]=i,o?.addEventListener("abort",(()=>{i(new DOMException(`Message # ${n} was aborted`,"AbortError"))}),{once:!0})})):Promise.reject(a);on(e,t){"log"===e?this.#r.push(t):"progress"===e&&this.#a.push(t)}off(e,t){"log"===e?this.#r=this.#r.filter((e=>e!==t)):"progress"===e&&(this.#a=this.#a.filter((e=>e!==t)))}load=({classWorkerURL:s,...r}={},{signal:a}={})=>(this.#e||(this.#e=s?new Worker(new URL(s,"file:///Users/focus/Projects/ffmpeg.wasm/packages/ffmpeg/dist/esm/classes.js"),{type:"module"}):new Worker(window.__CS_WORKER_URL__),this.#o()),this.#i({type:t.LOAD,data:r},void 0,a));exec=(e,s=-1,{signal:r}={})=>this.#i({type:t.EXEC,data:{args:e,timeout:s}},void 0,r);ffprobe=(e,s=-1,{signal:r}={})=>this.#i({type:t.FFPROBE,data:{args:e,timeout:s}},void 0,r);terminate=()=>{const e=Object.keys(this.#s);for(const t of e)this.#s[t](o),delete this.#s[t],delete this.#t[t];this.#e&&(this.#e.terminate(),this.#e=null,this.loaded=!1)};writeFile=(e,s,{signal:r}={})=>{const a=[];return s instanceof Uint8Array&&a.push(s.buffer),this.#i({type:t.WRITE_FILE,data:{path:e,data:s}},a,r)};mount=(e,s,r)=>this.#i({type:t.MOUNT,data:{fsType:e,options:s,mountPoint:r}},[]);unmount=e=>this.#i({type:t.UNMOUNT,data:{mountPoint:e}},[]);readFile=(e,s="binary",{signal:r}={})=>this.#i({type:t.READ_FILE,data:{path:e,encoding:s}},void 0,r);deleteFile=(e,{signal:s}={})=>this.#i({type:t.DELETE_FILE,data:{path:e}},void 0,s);rename=(e,s,{signal:r}={})=>this.#i({type:t.RENAME,data:{oldPath:e,newPath:s}},void 0,r);createDir=(e,{signal:s}={})=>this.#i({type:t.CREATE_DIR,data:{path:e}},void 0,s);listDir=(e,{signal:s}={})=>this.#i({type:t.LIST_DIR,data:{path:e}},void 0,s);deleteDir=(e,{signal:s}={})=>this.#i({type:t.DELETE_DIR,data:{path:e}},void 0,s)}var n;return function(e){e.MEMFS="MEMFS",e.NODEFS="NODEFS",e.NODERAWFS="NODERAWFS",e.IDBFS="IDBFS",e.WORKERFS="WORKERFS",e.PROXYFS="PROXYFS"}(n||(n={})),s})()));</script>
+<script>/* Clip Splitter — single-file build. Everything below runs in the page. */
+(function () {
+  'use strict';
+
+  var BUILD = 'single-file v1.4.0';
+  var MAX_CLIPS = 200;
+  var CORE_VERSION = '0.12.10';
+  var CDNS = [
+    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@' + CORE_VERSION + '/dist/umd/',
+    'https://unpkg.com/@ffmpeg/core@' + CORE_VERSION + '/dist/umd/',
+    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.9/dist/umd/'
+  ];
+
+  var $ = function (s) { return document.querySelector(s); };
+  var el = {
+    dz: $('#dz'), fi: $('#fi'), fc: $('#fc'), fn: $('#fn'), fs: $('#fs'), th: $('#th'),
+    rm: $('#rm'), uhint: $('#uhint'), cl: $('#cl'), cq: $('#cq'), qnote: $('#qnote'),
+    plan: $('#plan'), pc: $('#pc'), pl: $('#pl'), pt: $('#pt'), phint: $('#phint'),
+    split: $('#split'), cancel: $('#cancel'), pc2: $('#pc2'), ptitle: $('#ptitle'),
+    phint2: $('#phint2'), bf: $('#bf'), plabel: $('#plabel'), pct: $('#pct'),
+    log: $('#log'), notice: $('#notice'), rc: $('#rc'), rhint: $('#rhint'),
+    clips: $('#clips'), zip: $('#zip'), shareall: $('#shareall'), again: $('#again'), stamp: $('#stamp')
+  };
+
+  var state = {
+    file: null, duration: 0, width: 0, height: 0,
+    mode: 'auto', minutes: 5, quality: 'original',
+    clips: [], urls: [], ff: null, loaded: false, running: false, cancelled: false,
+    clipsDone: 0, totalClips: 0, currentClip: null, wake: null, segLen: 0
+  };
+
+  /* ---------------- helpers ---------------- */
+  function clock(sec) {
+    sec = Math.max(0, Math.round(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+  }
+  function bytes(b) {
+    if (!b && b !== 0) return '—';
+    var u = ['B', 'KB', 'MB', 'GB'], i = 0, v = b;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return (i === 0 ? v : v.toFixed(v >= 100 ? 0 : 1)) + ' ' + u[i];
+  }
+  function words(sec) {
+    if (sec < 90) return Math.round(sec) + 's';
+    if (sec < 3600) return Math.round(sec / 60) + ' min';
+    var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+    return h + 'h' + (m ? ' ' + m + 'm' : '');
+  }
+  function notice(kind, text) {
+    if (!kind) { el.notice.hidden = true; el.notice.textContent = ''; return; }
+    el.notice.hidden = false;
+    el.notice.className = 'notice ' + kind;
+    el.notice.textContent = text;
+  }
+  function log(line) {
+    var t = String(line || '').trim();
+    if (!t) return;
+    el.log.textContent += t + '\n';
+    var lines = el.log.textContent.split('\n');
+    if (lines.length > 100) el.log.textContent = lines.slice(-100).join('\n');
+    el.log.scrollTop = el.log.scrollHeight;
+  }
+  function progress(frac, label) {
+    var p = Math.max(0, Math.min(1, frac)) * 100;
+    el.bf.style.width = p.toFixed(1) + '%';
+    el.pct.textContent = Math.round(p) + '%';
+    if (label) el.plabel.textContent = label;
+  }
+  function busy(btn, on, text) {
+    if (!btn) return;
+    if (on) { btn.dataset.h = btn.innerHTML; btn.classList.add('busy'); if (text) btn.textContent = text; }
+    else { btn.classList.remove('busy'); if (btn.dataset.h) btn.innerHTML = btn.dataset.h; }
+  }
+
+  /* ---------------- file intake ---------------- */
+  function isVideo(f) {
+    var n = (f.name || '').toLowerCase();
+    return /\.(mp4|mov|webm|m4v)$/.test(n) || /^video\//.test(f.type || '');
+  }
+
+  function probe(file) {
+    return new Promise(function (resolve, reject) {
+      var v = document.createElement('video');
+      v.preload = 'metadata'; v.muted = true; v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      var url = URL.createObjectURL(file), done = false;
+      function finish() {
+        if (done) return; done = true;
+        URL.revokeObjectURL(url);
+        var d = v.duration;
+        if (!isFinite(d) || d <= 0) { reject(new Error('Could not read the length of this video.')); return; }
+        resolve({ duration: d, width: v.videoWidth || 0, height: v.videoHeight || 0 });
+      }
+      v.addEventListener('loadedmetadata', function () {
+        if (isFinite(v.duration) && v.duration > 0) { finish(); return; }
+        v.addEventListener('durationchange', function () {
+          if (isFinite(v.duration) && v.duration > 0) finish();
+        });
+        v.currentTime = 1e101;
+      }, { once: true });
+      v.addEventListener('error', function () {
+        if (done) return; done = true; URL.revokeObjectURL(url);
+        reject(new Error('This file could not be opened as a video. Use MP4, MOV or WebM.'));
+      }, { once: true });
+      setTimeout(function () {
+        if (done) return; done = true; URL.revokeObjectURL(url);
+        reject(new Error('Timed out reading the video. The file may be damaged.'));
+      }, 20000);
+      v.src = url;
+    });
+  }
+
+  function thumb(file, duration) {
+    return new Promise(function (resolve) {
+      var v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', '');
+      v.preload = 'auto';
+      var url = URL.createObjectURL(file), done = false;
+      function finish(c) { if (done) return; done = true; URL.revokeObjectURL(url); resolve(c || null); }
+      v.addEventListener('error', function () { finish(null); }, { once: true });
+      v.addEventListener('loadeddata', function () {
+        v.currentTime = Math.min(Math.max(0.5, duration * 0.15), Math.max(0.5, duration - 0.5));
+      }, { once: true });
+      v.addEventListener('seeked', function () {
+        try {
+          var c = document.createElement('canvas');
+          var w = v.videoWidth || 320, h = v.videoHeight || 180;
+          var s = Math.min(1, 320 / w);
+          c.width = Math.round(w * s); c.height = Math.round(h * s);
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          finish(c);
+        } catch (e) { finish(null); }
+      }, { once: true });
+      setTimeout(function () { finish(null); }, 8000);
+      v.src = url;
+    });
+  }
+
+  /* ---- resume: remember which clips are already finished ---- */
+  var SESS_KEY = 'clip-splitter-session-v1';
+
+  function sessionKey() {
+    return [state.file.name, state.file.size, Math.round(state.duration * 1000),
+      state.mode, state.minutes, state.quality].join('|');
+  }
+  function saveSession() {
+    try {
+      localStorage.setItem(SESS_KEY, JSON.stringify({
+        key: sessionKey(),
+        clips: state.clips.map(function (c) {
+          return { name: c.name, size: c.size, start: c.start, end: c.end };
+        })
+      }));
+    } catch (e) {}
+  }
+  function clearSession() { try { localStorage.removeItem(SESS_KEY); } catch (e) {} }
+
+  async function restoreSession() {
+    try {
+      var raw = localStorage.getItem(SESS_KEY);
+      if (!raw) return 0;
+      var s = JSON.parse(raw);
+      if (!s || s.key !== sessionKey() || !s.clips || !s.clips.length) return 0;
+      var out = [];
+      for (var i = 0; i < s.clips.length; i++) {
+        var c = s.clips[i];
+        var b = await idbGet(c.name);
+        if (!b) continue;
+        out.push({ name: c.name, key: c.name, size: c.size, start: c.start, end: c.end,
+          url: URL.createObjectURL(b) });
+      }
+      if (!out.length) return 0;
+      state.clips = out;
+      renderClips();
+      el.rc.hidden = false;
+      return out.length;
+    } catch (e) { return 0; }
+  }
+
+  async function accept(file) {
+    if (!file || state.running) return;
+    if (!isVideo(file)) { notice('err', 'That file is not a video. Choose an MP4, MOV or WebM file.'); return; }
+    resetResults(); notice(null);
+    el.dz.classList.add('busy');
+    el.uhint.textContent = 'Reading video…';
+    try {
+      var info = await probe(file);
+      state.file = file;
+      state.duration = info.duration;
+      state.width = info.width;
+      state.height = info.height;
+      el.fn.textContent = file.name;
+      el.fs.textContent = [bytes(file.size), clock(info.duration),
+        info.width ? info.width + '×' + info.height : null,
+        (file.type || '').replace('video/', '').toUpperCase() || null].filter(Boolean).join('  ·  ');
+      el.th.innerHTML = '<span>VIDEO</span>';
+      thumb(file, info.duration).then(function (c) {
+        if (!c || state.file !== file) return;
+        var img = new Image(); img.alt = 'preview'; img.src = c.toDataURL('image/jpeg', 0.8);
+        el.th.innerHTML = ''; el.th.appendChild(img);
+      });
+      el.fc.hidden = false;
+      el.uhint.textContent = 'Loaded — nothing was uploaded';
+      updatePlan();
+
+      var restored = await restoreSession();
+      if (restored) {
+        notice('warn', 'Found ' + restored + ' clip(s) already finished for this video and these settings — press Split to carry on from clip ' + (restored + 1) + '.');
+      }
+    } catch (e) {
+      notice('err', e.message || 'Could not open that video.');
+      el.uhint.textContent = 'MP4, MOV or WebM';
+      clearFile();
+    } finally {
+      el.dz.classList.remove('busy');
+    }
+  }
+
+  function clearFile() {
+    state.file = null; state.duration = 0; state.width = 0; state.height = 0;
+    el.fc.hidden = true; el.fi.value = ''; el.split.disabled = true;
+    el.plan.hidden = true; el.phint.textContent = 'Add a video to see the plan';
+  }
+
+  /* ---------------- planning ---------------- */
+  function autoLen(duration) {
+    var target = Math.min(20, Math.max(2, Math.round(duration / 300)));
+    var raw = duration / target;
+    return Math.max(60, Math.min(600, Math.round(raw / 30) * 30));
+  }
+  function segments() {
+    if (!state.duration) return [];
+    var len = state.mode === 'auto' ? autoLen(state.duration) : state.minutes * 60;
+    state.segLen = len;
+    var out = [], i = 0;
+    for (var s = 0; s < state.duration - 0.05; s += len) {
+      out.push({ index: i++, start: s, end: Math.min(s + len, state.duration) });
+    }
+    if (!out.length) out.push({ index: 0, start: 0, end: state.duration });
+    return out;
+  }
+  function estimate(segs) {
+    var total = 0;
+    for (var i = 0; i < segs.length; i++) total += segs[i].end - segs[i].start;
+    return Math.max(3, total * (state.quality === 'original' ? 0.10 : 0.55));
+  }
+  function updatePlan() {
+    if (!state.file) return;
+    var segs = segments();
+    el.plan.hidden = false;
+    el.pc.textContent = segs.length;
+    el.pl.textContent = words(state.segLen);
+    el.pt.textContent = '~' + words(estimate(segs));
+    if (segs.length > MAX_CLIPS) {
+      el.phint.textContent = 'Too many clips — pick a longer length';
+      el.split.disabled = true;
+    } else {
+      el.phint.textContent = clock(state.duration) + ' total';
+      el.split.disabled = false;
+    }
+  }
+
+  /* ---------------- FFmpeg ---------------- */
+  async function ensureFFmpeg() {
+    if (state.loaded && state.ff) return state.ff;
+    if (!window.FFmpegWASM || !window.FFmpegWASM.FFmpeg) {
+      throw new Error('The FFmpeg engine did not load. Check your connection and reload the page.');
+    }
+    var FFmpeg = window.FFmpegWASM.FFmpeg;
+    var lastErr = null;
+
+    for (var i = 0; i < CDNS.length; i++) {
+      var base = CDNS[i];
+      var ff = new FFmpeg();
+      ff.on('log', function (evt) {
+        if (!evt || !evt.message) return;
+        var m = String(evt.message).trim();
+        if (state.capture) { state.capture.push(m); return; }
+        if (!m || m === 'Aborted()' || m === 'Aborted') return;
+        log(m);
+      });
+      ff.on('progress', function (evt) {
+        if (!state.running || !state.currentClip || !evt) return;
+        var c = state.currentClip;
+        var len = Math.max(0.1, c.end - c.start);
+        var t = typeof evt.time === 'number' ? evt.time / 1e6 : 0;
+        var within = Math.max(0, Math.min(0.995, t / len));
+        progress((state.clipsDone + within) / state.totalClips,
+          'Clip ' + (c.index + 1) + ' of ' + state.totalClips + ' · ' + clock(c.start) + '–' + clock(c.end));
+      });
+      try {
+        log('Loading engine from ' + base.split('/')[2] + ' …');
+        await Promise.race([
+          ff.load({ coreURL: base + 'ffmpeg-core.js', wasmURL: base + 'ffmpeg-core.wasm' }),
+          new Promise(function (_, rej) {
+            setTimeout(function () { rej(new Error('Engine load timed out')); }, 120000);
+          })
+        ]);
+        state.ff = ff; state.loaded = true;
+        log('Engine ready.');
+        return ff;
+      } catch (e) {
+        lastErr = e;
+        try { ff.terminate(); } catch (_) {}
+      }
+    }
+    throw new Error('Could not download the video engine (' + (lastErr && lastErr.message ? lastErr.message : 'network error') +
+      '). This file needs an internet connection the first time it runs.');
+  }
+
+  function killFFmpeg() {
+    if (state.ff) { try { state.ff.terminate(); } catch (e) {} }
+    state.ff = null; state.loaded = false;
+  }
+
+  async function attachInput(ff, file) {
+    var m = /\.([a-z0-9]+)$/i.exec(file.name || '');
+    var ext = m ? '.' + m[1].toLowerCase() : '.mp4';
+    if (!/\.(mp4|mov|webm|m4v)$/.test(ext)) ext = '.mp4';
+    var name = 'source' + ext;
+    var safe = new File([file], name, { type: file.type || 'video/mp4' });
+
+    // Up to ~250 MB it is faster to read the file into memory once: FFmpeg then
+    // reads from RAM instead of going through blob slices on every block. Past
+    // that the copy costs more memory than it saves, so mount it instead.
+    var MEM_LIMIT = 250 * 1024 * 1024;
+    if (file.size <= MEM_LIMIT) {
+      log('Reading the file into memory…');
+      await ff.writeFile(name, new Uint8Array(await file.arrayBuffer()));
+      return { path: name, cleanup: async function () { try { await ff.deleteFile(name); } catch (e) {} } };
+    }
+
+    try { await ff.createDir('/mnt'); } catch (e) {}
+    try {
+      var ok = await ff.mount('WORKERFS', { files: [safe] }, '/mnt');
+      if (ok) {
+        var list = await ff.listDir('/mnt');
+        if (list.some(function (n) { return n.name === name; })) {
+          log('Source mounted without copying it into memory.');
+          return { path: '/mnt/' + name, cleanup: async function () { try { await ff.unmount('/mnt'); } catch (e) {} } };
+        }
+        try { await ff.unmount('/mnt'); } catch (e) {}
+      }
+    } catch (e) { log('Mount unavailable — reading the file into memory instead.'); }
+
+    log('Reading the file into memory…');
+    await ff.writeFile(name, new Uint8Array(await file.arrayBuffer()));
+    return { path: name, cleanup: async function () { try { await ff.deleteFile(name); } catch (e) {} } };
+  }
+
+  function outFormat() {
+    var n = (state.file && state.file.name || '').toLowerCase();
+    var webm = /\.webm$/.test(n) || state.file.type === 'video/webm';
+    if (state.quality === 'original') {
+      return webm ? { ext: 'webm', mime: 'video/webm', copy: true }
+                  : { ext: 'mp4', mime: 'video/mp4', copy: true };
+    }
+    var want = state.quality === '1080' ? 1080 : 720;
+    var h = Math.min(want, state.height || want);
+    if (h % 2) h -= 1;
+    return { ext: 'mp4', mime: 'video/mp4', copy: false, height: h };
+  }
+
+  function buildArgs(inputPath, seg, fmt) {
+    var out = 'clip_' + String(seg.index + 1).padStart(3, '0') + '.' + fmt.ext;
+    var len = Math.max(0.1, seg.end - seg.start);
+    var a = ['-hide_banner', '-loglevel', 'error',
+      '-ss', seg.start.toFixed(3), '-i', inputPath, '-t', len.toFixed(3),
+      '-map', '0:v:0', '-map', '0:a?'];
+    if (fmt.copy) a.push('-c', 'copy');
+    else a.push('-vf', 'scale=-2:' + fmt.height + ':flags=lanczos', '-c:v', 'libx264',
+      '-preset', 'ultrafast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k');
+    a.push('-avoid_negative_ts', 'make_zero');
+    // No +faststart here: it rewrites the whole clip a second time just to move
+    // the moov atom, which doubled the work on every clip for no benefit on a
+    // local download.
+    a.push(out);
+    return { args: a, out: out };
+  }
+
+  /* ---------------- wake lock ---------------- */
+  async function lock() {
+    try { if ('wakeLock' in navigator) state.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  }
+  function unlock() {
+    if (state.wake) { try { state.wake.release(); } catch (e) {} state.wake = null; }
+  }
+  window.addEventListener('beforeunload', function (e) {
+    if (state.running) { e.preventDefault(); e.returnValue = ''; return ''; }
+  });
+
+  /* Read the clip length straight out of the MP4 header instead of asking
+     FFmpeg. The old probe cost one extra ffmpeg exec per clip, which was the
+     biggest overhead left in Original-quality mode.
+     NOTE: these helpers are named rd32/rd64 on purpose — the ZIP writer later
+     in this scope defines its own u32/u64 that return arrays, and a name
+     clash there silently made every read coerce a 15 MB array to a string. */
+  function rd32(b, o) {
+    return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  }
+  function rd64(b, o) { return rd32(b, o) * 4294967296 + rd32(b, o + 4); }
+  /* Walk the MP4 box headers instead of scanning bytes. moov sits at the end
+     of these clips, so a box walk costs a few reads rather than half a
+     megabyte of searching per clip. */
+  function mp4Duration(data) {
+    try {
+      var n = data.length, off = 0, guard = 0;
+      while (off + 8 <= n && guard++ < 64) {
+        var size = rd32(data, off);
+        var type = String.fromCharCode(data[off + 4], data[off + 5], data[off + 6], data[off + 7]);
+        var hdr = 8;
+        if (size === 1) { size = rd64(data, off + 8); hdr = 16; }
+        else if (size === 0) { size = n - off; }
+        if (type === 'moov') {
+          var p = off + hdr, end = off + size, g2 = 0;
+          while (p + 8 <= end && g2++ < 64) {
+            var cs = rd32(data, p);
+            var ct = String.fromCharCode(data[p + 4], data[p + 5], data[p + 6], data[p + 7]);
+            if (ct === 'mvhd') {
+              var q = p + 8, v = data[q], scale, dur;
+              if (v === 1) { scale = rd32(data, q + 20); dur = rd64(data, q + 24); }
+              else { scale = rd32(data, q + 12); dur = rd32(data, q + 16); }
+              return (scale > 0 && dur > 0) ? dur / scale : null;
+            }
+            if (cs < 8) break;
+            p += cs;
+          }
+          return null;
+        }
+        if (size < 8) break;
+        off += size;
+      }
+      return null;
+    } catch (e) { return null; }
+  }
+
+  /* ---------------- the run ---------------- */
+  async function runSplit() {
+    if (state.running || !state.file) return;
+    var segs = segments();
+    if (!segs.length) { notice('err', 'Nothing to split.'); return; }
+    if (segs.length > MAX_CLIPS) {
+      notice('err', 'That would make ' + segs.length + ' clips. Pick a longer clip length (max ' + MAX_CLIPS + ').');
+      return;
+    }
+
+    state.running = true; state.cancelled = false;
+    state.clipsDone = 0; state.totalClips = segs.length; state.currentClip = null;
+    // Do not clear state.clips here: whatever is already finished for this
+    // video + settings stays, and the loop below skips it. That is the resume.
+
+    el.log.textContent = '';
+    el.pc2.hidden = false; el.rc.hidden = true;
+    el.split.disabled = true; el.cancel.hidden = false;
+    el.ptitle.textContent = 'Splitting your video';
+    el.phint2.textContent = 'Keep this tab open';
+    notice(null);
+    progress(0, 'Starting the engine…');
+    el.pc2.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    await lock();
+
+    var input = null;
+    try {
+      var ff = await ensureFFmpeg();
+      progress(0.01, 'Reading the source video…');
+      input = await attachInput(ff, state.file);
+      var fmt = outFormat();
+      log('Export: ' + (fmt.copy ? 'original quality (stream copy, ' + fmt.ext + ')' : fmt.height + 'p H.264 MP4'));
+      state.startedAt = Date.now();
+
+      for (var i = 0; i < segs.length; i++) {
+        if (state.cancelled) break;
+        var seg = segs[i];
+        state.currentClip = seg;
+
+        // Already made in an earlier run? Skip it and carry on.
+        var wantName = 'clip_' + String(seg.index + 1).padStart(3, '0') + '.' + fmt.ext;
+        var already = state.clips.some(function (c) { return c.name === wantName; });
+        if (already) {
+          state.clipsDone = i + 1;
+          progress((i + 1) / segs.length, 'Clip ' + (i + 1) + ' of ' + segs.length + ' already done');
+          continue;
+        }
+
+        progress(i / segs.length, 'Clip ' + (i + 1) + ' of ' + segs.length + ' · ' + clock(seg.start) + '–' + clock(seg.end));
+        log('[' + (i + 1) + '/' + segs.length + '] ' + clock(seg.start) + '–' + clock(seg.end));
+
+        // Each clip gets up to three goes. If the engine dies (memory, worker
+        // killed, tab backgrounded) we rebuild it and carry on from this clip
+        // instead of throwing the whole run away.
+        var blob = null, lastErr = null;
+        for (var attempt = 1; attempt <= 3 && !blob; attempt++) {
+          if (state.cancelled) break;
+          try {
+            if (!state.loaded || !state.ff || !input) {
+              var f2 = await ensureFFmpeg();
+              input = await attachInput(f2, state.file);
+            }
+            var built = buildArgs(input.path, seg, fmt);
+            var code = await state.ff.exec(built.args);
+            if (code !== 0) throw new Error('FFmpeg exit code ' + code);
+            var data = await state.ff.readFile(built.out);
+            try { await state.ff.deleteFile(built.out); } catch (e) {}
+            var want = seg.end - seg.start;
+            var got = fmt.ext === 'mp4' ? mp4Duration(data) : null;
+            blob = new Blob([data], { type: fmt.mime });
+            data = null;
+            if (blob.size < 1024) throw new Error('clip came out empty');
+            if (got !== null && got < want - 2) {
+              throw new Error('clip is short — ' + got.toFixed(1) + 's of ' + want.toFixed(1) + 's');
+            }
+          } catch (e) {
+            lastErr = e;
+            if (state.cancelled) break;
+            log('Clip ' + (i + 1) + ' attempt ' + attempt + ' failed: ' + (e && e.message ? e.message : e) + ' — restarting the engine');
+            killFFmpeg();
+            input = null;
+            await new Promise(function (r) { setTimeout(r, 400); });
+          }
+        }
+        if (state.cancelled) break;
+        if (!blob) {
+          throw new Error('Clip ' + (i + 1) + ' could not be made after 3 tries (' +
+            (lastErr && lastErr.message ? lastErr.message : lastErr) + ').' +
+            (state.clips.length ? ' The ' + state.clips.length + ' clips already finished are kept below.' : ''));
+        }
+
+        var stored = await storeClip(blob, built.out);
+        blob = null;
+        state.clips.push({
+          name: built.out, blob: stored.blob, key: stored.key, url: stored.url,
+          size: stored.size, start: seg.start, end: seg.end
+        });
+        state.clipsDone = i + 1;
+        renderClips();
+        saveSession();
+        el.rc.hidden = false;
+        var elapsed = Math.round((Date.now() - state.startedAt) / 1000);
+        progress((i + 1) / segs.length, 'Clip ' + (i + 1) + ' of ' + segs.length + ' ready · ' + clock(elapsed) + ' elapsed');
+      }
+
+      if (state.cancelled) {
+        el.ptitle.textContent = 'Cancelled';
+        el.phint2.textContent = state.clips.length + ' clip(s) kept';
+        notice('warn', state.clips.length
+          ? 'Cancelled. The ' + state.clips.length + ' clip(s) finished before you cancelled are listed below.'
+          : 'Cancelled. Your source video is untouched.');
+        if (state.clips.length) el.rc.hidden = false;
+      } else {
+        el.ptitle.textContent = 'Done';
+        el.phint2.textContent = state.clips.length + ' clips ready';
+        progress(1, 'All ' + state.clips.length + ' clips ready');
+        notice('ok', 'Finished ' + state.clips.length + ' clips. Download them one by one, or take the ZIP.');
+        el.rc.hidden = false;
+      }
+    } catch (e) {
+      if (!state.cancelled) {
+        var msg = e && e.message ? e.message : String(e);
+        notice('err', msg);
+        el.ptitle.textContent = 'Something went wrong';
+        el.phint2.textContent = 'Your source file is untouched';
+        log('ERROR: ' + msg);
+        if (state.clips.length) el.rc.hidden = false;
+      }
+    } finally {
+      if (input) { try { await input.cleanup(); } catch (e) {} }
+      state.currentClip = null;
+      state.running = false;
+      el.cancel.hidden = true;
+      el.split.disabled = !state.file;
+      unlock();
+    }
+  }
+
+  /* ---------------- results ---------------- */
+  function revokeUrls() {
+    state.urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
+    state.urls = [];
+  }
+
+  /* Finished clips are written to IndexedDB instead of being kept in RAM.
+     Holding every clip in memory is what killed the engine on long videos: a
+     1 GB source meant 1 GB of Blobs held until the tab died. IndexedDB works
+     on file:// where OPFS does not (OPFS throws SecurityError there). */
+  var idb = null;
+  function openDB() {
+    return new Promise(function (resolve, reject) {
+      if (idb) return resolve(idb);
+      if (!window.indexedDB) return reject(new Error('no indexedDB'));
+      var req = indexedDB.open('clip-splitter', 1);
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains('clips')) req.result.createObjectStore('clips');
+      };
+      req.onsuccess = function () { idb = req.result; resolve(idb); };
+      req.onerror = function () { reject(req.error); };
+      setTimeout(function () { reject(new Error('timeout')); }, 6000);
+    });
+  }
+  function idbPut(key, blob) {
+    return openDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('clips', 'readwrite');
+        tx.objectStore('clips').put(blob, key);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+  function idbGet(key) {
+    return openDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction('clips', 'readonly');
+        var g = tx.objectStore('clips').get(key);
+        g.onsuccess = function () { resolve(g.result || null); };
+        g.onerror = function () { reject(g.error); };
+      });
+    });
+  }
+  async function storeClip(blob, name) {
+    try {
+      await idbPut(name, blob);
+      var file = await idbGet(name);
+      if (file && file.size === blob.size) {
+        return { key: name, size: file.size, url: URL.createObjectURL(file) };
+      }
+    } catch (e) {
+      log('Disk store unavailable (' + (e && e.name ? e.name : 'error') + ') — keeping this clip in memory.');
+    }
+    return { blob: blob, size: blob.size, url: URL.createObjectURL(blob) };
+  }
+  async function clipBlob(clip) {
+    if (clip.blob) return clip.blob;
+    if (clip.key) {
+      var b = await idbGet(clip.key);
+      if (b) return b;
+    }
+    throw new Error('Clip data is missing.');
+  }
+
+  var shareSupported = !!(navigator.share);
+
+  function renderClips() {
+    el.clips.innerHTML = '';
+    state.clips.forEach(function (c, i) {
+      var li = document.createElement('li'); li.className = 'clip';
+      var idx = document.createElement('span'); idx.className = 'cidx'; idx.textContent = String(i + 1).padStart(2, '0');
+      var meta = document.createElement('div'); meta.className = 'cmeta';
+      var nm = document.createElement('p'); nm.className = 'cname'; nm.textContent = c.name;
+      var sb = document.createElement('p'); sb.className = 'csub';
+      sb.textContent = clock(c.start) + ' – ' + clock(c.end) + '  ·  ' + bytes(c.size);
+      meta.appendChild(nm); meta.appendChild(sb);
+      // A real anchor whose href is already set: the browser handles the click
+      // itself, inside the user gesture. A programmatic click after an await
+      // gets blocked, which is why the buttons did nothing on a phone.
+      var btns = document.createElement('div'); btns.className = 'cbtns';
+
+      var save = document.createElement('a');
+      save.className = 'cdl'; save.href = c.url; save.download = c.name; save.textContent = 'Download';
+      btns.appendChild(save);
+
+      if (shareSupported && !envRestricted) {
+        var sh = document.createElement('button');
+        sh.className = 'cdl share'; sh.type = 'button'; sh.textContent = 'Share';
+        sh.addEventListener('click', function () { shareClip(c); });
+        btns.appendChild(sh);
+      }
+
+      li.appendChild(idx); li.appendChild(meta); li.appendChild(btns);
+      el.clips.appendChild(li);
+    });
+    var total = state.clips.reduce(function (s, c) { return s + c.size; }, 0);
+    el.rhint.textContent = state.clips.length + ' clips · ' + bytes(total);
+  }
+  function resetResults() {
+    state.clips = []; revokeUrls();
+    el.clips.innerHTML = ''; el.rc.hidden = true; el.pc2.hidden = true;
+    el.log.textContent = ''; el.bf.style.width = '0%'; el.pct.textContent = '0%';
+    el.plabel.textContent = 'Preparing…'; notice(null);
+  }
+  /* Share: hand the clip file to the phone's share sheet so it can go straight
+     to WhatsApp, Telegram, Drive and so on — no download in between. */
+  async function shareClip(clip) {
+    try {
+      var blob = await clipBlob(clip);
+      var file = new File([blob], clip.name, { type: blob.type || 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: clip.name });
+        return;
+      }
+      notice('warn', 'This browser cannot share a file directly. Use Download instead.');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      notice('err', 'Share failed: ' + (e.message || e));
+    }
+  }
+
+  /* Share every clip at once through the same share sheet. */
+  async function shareAll() {
+    if (!state.clips.length) return;
+    try {
+      var files = [];
+      for (var i = 0; i < state.clips.length; i++) {
+        var b = await clipBlob(state.clips[i]);
+        files.push(new File([b], state.clips[i].name, { type: b.type || 'video/mp4' }));
+      }
+      if (navigator.canShare && navigator.canShare({ files: files })) {
+        await navigator.share({ files: files, title: 'Clips' });
+        return;
+      }
+      if (navigator.canShare && files.length > 1) {
+        notice('warn', 'This browser will not share ' + files.length + ' files at once. Share them one by one, or use the ZIP.');
+        return;
+      }
+      notice('warn', 'This browser cannot share files directly. Use Download instead.');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      notice('err', 'Share all failed: ' + (e.message || e));
+    }
+  }
+
+  function download(blobOrUrl, name, isUrl) {
+    var url = isUrl ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+    var a = document.createElement('a');
+    a.href = url; a.download = name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    if (!isUrl) setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+
+  /* ---------------- ZIP (store, streamed) ---------------- */
+  var CRC = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crcUpd(crc, buf) {
+    var c = crc ^ 0xffffffff;
+    for (var i = 0; i < buf.length; i++) c = CRC[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  async function blobCrc(blob) {
+    var crc = 0, size = blob.size, CH = 4 * 1024 * 1024;
+    for (var o = 0; o < size; o += CH) {
+      var b = new Uint8Array(await blob.slice(o, Math.min(o + CH, size)).arrayBuffer());
+      crc = crcUpd(crc, b);
+    }
+    return crc >>> 0;
+  }
+  function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+  function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+  function u64(v) {
+    var lo = v % 4294967296, hi = Math.floor(v / 4294967296);
+    return u32(lo).concat(u32(hi));
+  }
+  var UMAX = 0xffffffff;
+  function dos(d) {
+    return {
+      time: ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() / 2) & 31),
+      date: (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31)
+    };
+  }
+  async function buildZip(entries, write) {
+    var enc = new TextEncoder(), stamp = dos(new Date()), central = [], offset = 0, z64 = false;
+
+    for (var i = 0; i < entries.length; i++) {
+      var e = entries[i], blob = e.blob, nb = enc.encode(e.name);
+      var crc = await blobCrc(blob), size = blob.size, lo = offset;
+      var big = size >= UMAX || lo >= UMAX;
+      if (big) z64 = true;
+      var extra = [];
+      if (big) {
+        var z = u64(size).concat(u64(size));
+        extra = u16(1).concat(u16(z.length)).concat(z);
+      }
+      var h = [].concat(u32(0x04034b50), u16(big ? 45 : 20), u16(0x0800), u16(0), u16(stamp.time), u16(stamp.date),
+        u32(crc), u32(big ? UMAX : size), u32(big ? UMAX : size), u16(nb.length), u16(extra.length));
+      var hb = new Uint8Array(h.length + nb.length + extra.length);
+      hb.set(h, 0); hb.set(nb, h.length); hb.set(new Uint8Array(extra), h.length + nb.length);
+      await write(hb); await write(blob);
+      offset += hb.length + size;
+      central.push({ nb: nb, crc: crc, size: size, off: lo, big: big });
+    }
+
+    var cdStart = offset;
+    for (var j = 0; j < central.length; j++) {
+      var c = central[j], ce = [], cbig = c.big || c.off >= UMAX;
+      if (c.off >= UMAX) z64 = true;
+      if (cbig) {
+        var vals = [];
+        if (c.size >= UMAX) vals = vals.concat(u64(c.size)).concat(u64(c.size));
+        if (c.off >= UMAX) vals = vals.concat(u64(c.off));
+        ce = u16(1).concat(u16(vals.length)).concat(vals);
+      }
+      var cd = [].concat(u32(0x02014b50), u16(45), u16(cbig ? 45 : 20), u16(0x0800), u16(0),
+        u16(stamp.time), u16(stamp.date), u32(c.crc), u32(cbig ? UMAX : c.size), u32(cbig ? UMAX : c.size),
+        u16(c.nb.length), u16(ce.length), u16(0), u16(0), u16(0), u32(0), u32(cbig ? UMAX : c.off));
+      var cb = new Uint8Array(cd.length + c.nb.length + ce.length);
+      cb.set(cd, 0); cb.set(c.nb, cd.length); cb.set(new Uint8Array(ce), cd.length + c.nb.length);
+      await write(cb); offset += cb.length;
+    }
+
+    var cdSize = offset - cdStart, count = central.length;
+    if (z64 || cdStart >= UMAX || cdSize >= UMAX || count >= 0xffff) {
+      var e64off = offset;
+      var e64 = [].concat(u32(0x06064b50), u64(44), u16(45), u16(45), u32(0), u32(0),
+        u64(count), u64(count), u64(cdSize), u64(cdStart));
+      await write(new Uint8Array(e64)); offset += e64.length;
+      var loc = [].concat(u32(0x07064b50), u32(0), u64(e64off), u32(1));
+      await write(new Uint8Array(loc)); offset += loc.length;
+      var end64 = [].concat(u32(0x06054b50), u16(0), u16(0), u16(0xffff), u16(0xffff), u32(UMAX), u32(UMAX), u16(0));
+      await write(new Uint8Array(end64)); offset += end64.length;
+    } else {
+      var end = [].concat(u32(0x06054b50), u16(0), u16(0), u16(count), u16(count), u32(cdSize), u32(cdStart), u16(0));
+      await write(new Uint8Array(end)); offset += end.length;
+    }
+    return { size: offset, count: count };
+  }
+
+  async function zipAll() {
+    if (!state.clips.length) return;
+    busy(el.zip, true, 'Building ZIP…');
+    notice(null);
+
+    var base = (state.file && state.file.name ? state.file.name : 'video').replace(/\.[^.]+$/, '')
+      .replace(/[^\w\-. ]+/g, '_').slice(0, 60) || 'video';
+    var name = base + '-clips.zip';
+
+    // Ask for the destination first, while the click still counts as a user
+    // gesture. Building a ZIP takes long enough that a download started
+    // afterwards is blocked by the browser.
+    var handle = null;
+    if (window.showSaveFilePicker) {
+      try {
+        handle = await window.showSaveFilePicker({ suggestedName: name });
+      } catch (e) {
+        if (e && e.name === 'AbortError') {
+          notice('warn', 'ZIP cancelled — nothing was saved.');
+          busy(el.zip, false);
+          return;
+        }
+        handle = null;
+      }
+    }
+
+    var entries = [];
+    for (var ci = 0; ci < state.clips.length; ci++) {
+      entries.push({ name: state.clips[ci].name, blob: await clipBlob(state.clips[ci]) });
+    }
+    var total = entries.reduce(function (s, e) { return s + e.blob.size; }, 0);
+
+    try {
+      if (handle) {
+        var w = await handle.createWritable();
+        var r0 = await buildZip(entries, function (ch) { return w.write(ch); });
+        await w.close();
+        notice('ok', 'ZIP saved (' + bytes(r0.size) + ', ' + r0.count + ' files).');
+        return;
+      }
+
+      if (total > 512 * 1024 * 1024 && navigator.storage && navigator.storage.getDirectory) {
+        try {
+          var root = await navigator.storage.getDirectory();
+          var fh = await root.getFileHandle('clips-export.zip', { create: true });
+          var w2 = await fh.createWritable();
+          var r = await buildZip(entries, function (ch) { return w2.write(ch); });
+          await w2.close();
+          var f = await fh.getFile();
+          if (f.size !== r.size) throw new Error('size mismatch');
+          download(URL.createObjectURL(f), name, true);
+          notice('ok', 'ZIP written to disk (' + bytes(f.size) + ') and handed to your browser.');
+          return;
+        } catch (e) { log('Disk write unavailable, building the ZIP in memory instead.'); }
+      }
+      var parts = [];
+      var res = await buildZip(entries, function (ch) { parts.push(ch); return Promise.resolve(); });
+      download(new Blob(parts, { type: 'application/zip' }), name, false);
+      notice('ok', 'ZIP ready (' + bytes(res.size) + ', ' + res.count + ' files).');
+    } catch (e) {
+      notice('err', 'Could not build the ZIP: ' + (e.message || e) + '. You can still download clips one by one.');
+    } finally {
+      busy(el.zip, false);
+    }
+  }
+
+  /* ---------------- wiring ---------------- */
+  function pick(box, chip) {
+    Array.prototype.forEach.call(box.querySelectorAll('.chip'), function (c) {
+      c.classList.toggle('on', c === chip);
+    });
+  }
+
+  el.dz.addEventListener('click', function () { el.fi.click(); });
+  el.dz.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.fi.click(); }
+  });
+  el.fi.addEventListener('change', function () {
+    if (el.fi.files && el.fi.files[0]) accept(el.fi.files[0]);
+  });
+  ['dragenter', 'dragover'].forEach(function (t) {
+    el.dz.addEventListener(t, function (e) { e.preventDefault(); e.stopPropagation(); el.dz.classList.add('drag'); });
+  });
+  ['dragleave', 'dragend'].forEach(function (t) {
+    el.dz.addEventListener(t, function (e) { e.preventDefault(); el.dz.classList.remove('drag'); });
+  });
+  el.dz.addEventListener('drop', function (e) {
+    e.preventDefault(); e.stopPropagation(); el.dz.classList.remove('drag');
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) accept(f);
+  });
+  ['dragover', 'drop'].forEach(function (t) { window.addEventListener(t, function (e) { e.preventDefault(); }); });
+
+  el.rm.addEventListener('click', function () {
+    if (state.running) return;
+    clearFile(); resetResults(); el.uhint.textContent = 'MP4, MOV or WebM';
+  });
+
+  el.cl.addEventListener('click', function (e) {
+    var c = e.target.closest('.chip');
+    if (!c) return;
+    pick(el.cl, c);
+    if (c.dataset.m === 'auto') state.mode = 'auto';
+    else { state.mode = 'fixed'; state.minutes = parseFloat(c.dataset.m); }
+    // Different clip length means the finished clips no longer match: start clean.
+    if (state.clips.length && !state.running) { resetResults(); clearSession(); }
+    updatePlan();
+  });
+
+  el.cq.addEventListener('click', function (e) {
+    var c = e.target.closest('.chip');
+    if (!c) return;
+    pick(el.cq, c);
+    state.quality = c.dataset.q;
+    el.qnote.textContent = state.quality === 'original'
+      ? 'Original keeps the exact source stream — fastest, no quality loss.'
+      : 'Re-encodes to H.264 at ' + state.quality + 'p. Slower, and cuts start fresh at each clip.';
+    if (state.clips.length && !state.running) { resetResults(); clearSession(); }
+    updatePlan();
+  });
+
+  el.split.addEventListener('click', runSplit);
+  el.cancel.addEventListener('click', function () {
+    state.cancelled = true;
+    killFFmpeg();
+    el.cancel.hidden = true;
+    el.plabel.textContent = 'Cancelling…';
+    el.phint2.textContent = 'Stopping the engine';
+  });
+  el.zip.addEventListener('click', zipAll);
+  if (shareSupported && el.shareall) {
+    el.shareall.hidden = false;
+    el.shareall.addEventListener('click', shareAll);
+  }
+  el.again.addEventListener('click', function () {
+    clearFile(); resetResults(); clearSession();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* ---------------- environment check ---------------- */
+  var envRestricted = false;
+
+  function showEnvWarn(inFrame, storageOk) {
+    var box = document.getElementById('envwarn');
+    if (!box) return;
+    var msg = '<b>This preview cannot save files</b>';
+    if (inFrame) {
+      msg += 'This page is running inside a preview frame, where storage, sharing and downloads are blocked.';
+    } else {
+      msg += 'This browser is blocking local storage for this page, so finished clips are kept in memory only.';
+    }
+    msg += ' On a long video the run can stop partway and cannot resume.';
+    msg += '<br>Open this page directly in Chrome: tap the &#8942; menu → “Open in browser”, or copy the link and paste it into Chrome.';
+    box.innerHTML = msg;
+    box.hidden = false;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Open in a new tab';
+    btn.addEventListener('click', function () {
+      var w = null;
+      try { w = window.open(location.href, '_blank'); } catch (e) {}
+      if (!w) notice('warn', 'Your browser blocked the new tab. Copy the link from the address bar and open it in Chrome.');
+    });
+    box.appendChild(btn);
+  }
+
+  async function checkEnvironment() {
+    var inFrame = false;
+    try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+    var storageOk = true;
+    try { await openDB(); } catch (e) { storageOk = false; }
+    if (!storageOk || inFrame) {
+      envRestricted = true;
+      showEnvWarn(inFrame, storageOk);
+      if (el.shareall) el.shareall.hidden = true;
+    }
+  }
+
+  el.stamp.textContent = BUILD;
+  checkEnvironment();
+})();
+</script>
+</body>
+</html>
